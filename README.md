@@ -23,6 +23,7 @@ SafetyLens runs in the browser. It queries the public openFDA enforcement API, m
 - Detail drawer with the full product description, distribution pattern, lot and code information, recall record, and a class-specific "What this means for you" section.
 - Loading, empty, rate-limit, network, and server error states.
 - Keyboard and screen reader support, focus return when the drawer closes, reduced-motion support, and live result announcements.
+- Vercel Web Analytics page views and custom interaction events.
 
 ## Tech stack
 
@@ -32,6 +33,7 @@ SafetyLens runs in the browser. It queries the public openFDA enforcement API, m
 - Radix Dialog
 - Lucide icons
 - Inter + Source Serif 4 (self-hosted via Fontsource)
+- Vercel Web Analytics
 - Vitest + Testing Library
 
 No API key, backend, or environment variables are required. The browser calls openFDA directly.
@@ -73,6 +75,21 @@ Open the local URL printed by Vite (typically `http://localhost:5173`).
 - After a search, category change, or example selection, the page scrolls to the results area.
 - Sorting is applied in the browser to the current result set, so changing the sort order never triggers a request or affects the cache. The chosen sort persists across searches and category switches and resets to newest first on reload. Ties fall back to newest report date and then openFDA order; blank firms and missing or invalid dates always sort last.
 
+## Analytics
+
+Vercel Web Analytics is mounted in `src/main.tsx` and tracks page views automatically. Custom events in `src/App.tsx` cover the main interactions:
+
+| Event | Properties | When |
+| --- | --- | --- |
+| `search_submitted` | `category`, `has_query` | A search is submitted |
+| `category_selected` | `category` | The active category changes |
+| `example_selected` | `example`, `category` | An example search is chosen |
+| `sort_changed` | `sort` | The sort order changes |
+| `recall_opened` | `category`, `classification`, `status` | A recall detail drawer opens |
+| `recalls_refreshed` | `trigger` (`refresh` or `retry`), `category` | Recall data is refreshed or retried |
+
+Typed search text is never sent as an event property.
+
 ### openFDA notes
 
 openFDA's public API is rate-limited (roughly 240 requests per minute and 1,000 per day per IP without a key). SafetyLens makes requests on page load and user actions. If the limit is reached, the app shows a retry message.
@@ -83,7 +100,8 @@ Data is sourced directly from openFDA and is for informational purposes only. It
 
 ```text
 src/
-  App.tsx                     Page composition and result-scroll behavior
+  main.tsx                    Entry point; mounts App and Vercel Analytics
+  App.tsx                     Page composition, custom analytics events, result-scroll behavior
   components/
     Header.tsx, Footer.tsx
     SearchSection.tsx         Search form, category pills, example searches

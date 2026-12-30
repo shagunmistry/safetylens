@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { track } from '@vercel/analytics'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { KpiStrip } from './components/KpiStrip'
@@ -6,10 +7,10 @@ import { RecallDrawer } from './components/RecallDrawer'
 import { RecallFeed } from './components/RecallFeed'
 import { SearchSection } from './components/SearchSection'
 import { useRecallSearch, type RecallSearchState } from './hooks/useRecallSearch'
-import type { RecallSearchParams } from './lib/openfda'
+import { normalizeQuery, type RecallSearchParams } from './lib/openfda'
 import { CATEGORY_META, countKpis, getSortOption } from './lib/recalls'
-import type { RecallSort } from './lib/recalls'
-import type { Recall } from './types/recall'
+import type { ExampleSearch, RecallSort } from './lib/recalls'
+import type { Recall, RecallCategory } from './types/recall'
 
 interface DrawerSelection {
   recall: Recall
@@ -81,9 +82,49 @@ function App() {
   const totalMatches = state.status === 'success' ? state.data.totalMatches : null
   const activeRecall = selection && selection.params === state.params ? selection.recall : null
 
+  function handleSubmitSearch() {
+    track('search_submitted', {
+      category: state.params.category,
+      has_query: normalizeQuery(search.inputValue).length > 0,
+    })
+    search.submitSearch()
+  }
+
+  function handleSelectCategory(category: RecallCategory) {
+    if (category === state.params.category) return
+    track('category_selected', { category })
+    search.selectCategory(category)
+  }
+
+  function handleSelectExample(example: ExampleSearch) {
+    track('example_selected', { example: example.term, category: example.category })
+    search.selectExample(example)
+  }
+
+  function handleSortChange(nextSort: RecallSort) {
+    if (nextSort === sort) return
+    track('sort_changed', { sort: nextSort })
+    setSort(nextSort)
+  }
+
   function handleSelectRecall(recall: Recall, trigger: HTMLButtonElement) {
+    track('recall_opened', {
+      category: recall.category,
+      classification: recall.classification,
+      status: recall.status,
+    })
     setReturnFocusTo(trigger)
     setSelection({ recall, params: state.params })
+  }
+
+  function handleRefresh() {
+    track('recalls_refreshed', { trigger: 'refresh', category: state.params.category })
+    search.refresh()
+  }
+
+  function handleRetry() {
+    track('recalls_refreshed', { trigger: 'retry', category: state.params.category })
+    search.retry()
   }
 
   return (
@@ -101,12 +142,12 @@ function App() {
         <SearchSection
           inputValue={search.inputValue}
           onInputChange={search.setInputValue}
-          onSubmit={search.submitSearch}
+          onSubmit={handleSubmitSearch}
           category={state.params.category}
           activeQuery={state.params.query}
           isLoading={loading}
-          onSelectCategory={search.selectCategory}
-          onSelectExample={search.selectExample}
+          onSelectCategory={handleSelectCategory}
+          onSelectExample={handleSelectExample}
           onClear={search.clearSearch}
         />
 
@@ -122,10 +163,10 @@ function App() {
           <RecallFeed
             state={state}
             sort={sort}
-            onSortChange={setSort}
+            onSortChange={handleSortChange}
             onSelectRecall={handleSelectRecall}
-            onRetry={search.retry}
-            onRefresh={search.refresh}
+            onRetry={handleRetry}
+            onRefresh={handleRefresh}
             onBrowseLatest={search.browseLatest}
           />
         </section>

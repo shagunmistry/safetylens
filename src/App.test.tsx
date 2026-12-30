@@ -588,4 +588,87 @@ describe('SafetyLens app', () => {
     expect(screen.getByText('No matching recalls found')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
+
+  it('tracks custom analytics events without sending typed search text', async () => {
+    const user = userEvent.setup()
+    const va = vi.fn()
+    vi.stubGlobal('va', va)
+    stubFetch(
+      jsonHandler((url) => {
+        if (url === FOOD_INITIAL_URL) return makeApiResponse([makeFoodClassOne()])
+        if (url.startsWith('https://api.fda.gov/food/enforcement.json?search=')) {
+          return makeApiResponse([makeFoodClassOne()])
+        }
+        if (url === DRUG_LATEST_URL) return makeApiResponse([makeDrugRecall()])
+        if (url.startsWith('https://api.fda.gov/drug/enforcement.json?search=')) {
+          return makeApiResponse([makeDrugRecall()])
+        }
+        throw new Error(`Unexpected URL: ${url}`)
+      }),
+    )
+
+    render(<App />)
+    await screen.findByRole('heading', { level: 3, name: 'FRESHPOINT CENTRAL FLORIDA, INC.' })
+
+    const events = () =>
+      va.mock.calls
+        .filter(([type]) => type === 'event')
+        .map(([, payload]) => {
+          const { name, data } = payload as { name: string; data?: Record<string, unknown> }
+          return { name, data }
+        })
+
+    const searchbox = screen.getByRole('searchbox', { name: /Search recalls/ })
+    await user.type(searchbox, 'private symptom term')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await waitFor(() =>
+      expect(events()).toContainEqual({
+        name: 'search_submitted',
+        data: { category: 'food', has_query: true },
+      }),
+    )
+    expect(JSON.stringify(va.mock.calls)).not.toContain('private symptom term')
+
+    await user.click(screen.getByRole('button', { name: 'Drug Recalls' }))
+    await waitFor(() =>
+      expect(events()).toContainEqual({
+        name: 'category_selected',
+        data: { category: 'drug' },
+      }),
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Try searching for Ibuprofen in Drug Recalls' }),
+    )
+    await waitFor(() =>
+      expect(events()).toContainEqual({
+        name: 'example_selected',
+        data: { example: 'Ibuprofen', category: 'drug' },
+      }),
+    )
+    await screen.findByRole('heading', { level: 2, name: 'Results for "Ibuprofen"' })
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'oldest')
+    expect(events()).toContainEqual({ name: 'sort_changed', data: { sort: 'oldest' } })
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'View recall details for Kenvue Brands LLC: Moderate Risk (Class II)',
+      }),
+    )
+    await screen.findByRole('dialog')
+    expect(events()).toContainEqual({
+      name: 'recall_opened',
+      data: { category: 'drug', classification: 'Class II', status: 'Ongoing' },
+    })
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Refresh recall data' }))
+    expect(events()).toContainEqual({
+      name: 'recalls_refreshed',
+      data: { trigger: 'refresh', category: 'drug' },
+    })
+  })
 })

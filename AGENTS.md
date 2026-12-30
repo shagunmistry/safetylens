@@ -18,8 +18,10 @@ SafetyLens is a browser-only FDA recall lookup for food, drug and medical device
 - `src/lib/recallCache.ts` — memory + `sessionStorage` cache keyed by full openFDA URL (fresh 10 min, discard after 24 h).
 - `src/hooks/useRecallSearch.ts` — request state, cache-first loading, abort handling, refresh/retry.
 - `src/components/` — `Header`, `SearchSection`, `KpiStrip`, `RecallFeed` (header, sort toolbar, skeletons, empty/error states), `RecallCard`, `RecallDrawer` (Radix Dialog), `Footer`.
-- `src/App.tsx` — page layout, selected recall, sort state (kept here so it survives searches/category changes), live-region announcements.
+- `src/App.tsx` — page layout, selected recall, sort state (kept here so it survives searches/category changes), live-region announcements, Vercel custom events.
+- `src/main.tsx` — mounts `App` and the Vercel `<Analytics />` component.
 - Tests: pure logic in `src/lib/*.test.ts`, integration in `src/App.test.tsx` with stubbed `fetch`; fixtures in `src/test/fixtures.ts`.
+- Analytics: Vercel Web Analytics for page views; custom events are `search_submitted`, `category_selected`, `example_selected`, `sort_changed`, `recall_opened`, `recalls_refreshed`. Never send typed search text. Keep the README event table current when events change.
 
 ## Conventions
 
