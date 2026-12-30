@@ -1,0 +1,110 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/source-serif-4';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+
+  /* Palette: blue, navy, and gold on white. */
+  --color-brand-blue: #0057b8;
+  --color-brand-blue-dark: #004494;
+  --color-brand-navy: #0b2b4c;
+  --color-brand-ink: #223142;
+  --color-brand-muted: #56677b;
+  --color-brand-line: #d5e0ea;
+  --color-brand-line-soft: #e6eef5;
+  --color-brand-sky: #eaf3fb;
+  --color-brand-mist: #f5f8fb;
+  --color-brand-gold: #fff8e7;
+  --color-brand-gold-line: #ecd190;
+
+  --animate-overlay-in: overlay-in 180ms ease-out;
+  --animate-drawer-in: drawer-in 280ms cubic-bezier(0.32, 0.72, 0, 1);
+
+  @keyframes overlay-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes drawer-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-brand-mist font-sans text-brand-ink antialiased;
+    font-feature-settings:
+      'cv02' 1,
+      'cv03' 1,
+      'cv04' 1,
+      'cv11' 1;
+    text-rendering: optimizeLegibility;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    overflow-x: clip;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  a,
+  button,
+  select,
+  input,
+  textarea,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background-color: rgb(161 199 238 / 0.6);
+    color: rgb(11 43 76);
+  }
+}
+
+.search-input::-webkit-search-cancel-button,
+.search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.drawer-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(185 199 214) transparent;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
